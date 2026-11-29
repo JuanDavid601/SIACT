@@ -1,0 +1,67 @@
+.dash { display: flex; flex-direction: column; gap: 20px; --verde: #00532b; --borde: #dde3dd; }
+
+.dash__banner {
+  display: flex; align-items: center; gap: 20px;
+  padding: 24px 28px; border-radius: 14px;
+    background:
+      linear-gradient(90deg, rgba(158, 243, 182, 0.95) 0%, rgba(118, 241, 153, 0.75) 55%, rgba(74, 248, 123, 0.1) 100%),
+      url("../assets/Gobernacion-de-Risaralda.jpg") right center / cover no-repeat;
+  border: 1px solid var(--borde);
+}
+.dash__banner h2 { margin: 0 0 6px; font-size: 1.3rem; }
+.dash__banner p { margin: 0; color: #3d4a3d; max-width: 520px; font-size: 0.92rem; }
+.dash__banner-icono { position: relative; color: var(--verde); flex-shrink: 0; }
+.dash__escudo { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); }
+
+.dash__error { margin: 0; padding: 10px 12px; border-left: 4px solid #b00020; background: #fdecee; color: #b00020; }
+
+/* Tarjetas */
+.dash__tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.dash__tarjeta {
+  background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 16px;
+}
+.dash__tarjeta h3 {
+  margin: 0 0 8px; font-size: 0.78rem; font-weight: 700;
+  font-family: "JetBrains Mono", monospace; letter-spacing: 0.04em;
+  display: flex; align-items: center; gap: 8px;
+}
+.dash__punto { width: 12px; height: 12px; border-radius: 50%; border: 3px solid; display: inline-block; }
+.dash__cifra { margin: 0; font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.dash__cifra--grande { font-size: 2.3rem; }
+.dash__pct { margin: 4px 0 10px; font-size: 0.8rem; color: #5b665b; }
+.dash__barra { height: 6px; border-radius: 3px; background: #e9ecea; overflow: hidden; }
+.dash__barra div { height: 100%; min-width: 4px; border-radius: 3px; }
+.dash__tarjeta--total { display: flex; gap: 12px; align-items: flex-start; color: var(--verde); }
+.dash__tarjeta--total h3, .dash__tarjeta--total .dash__cifra { color: #111; }
+.dash__tarjeta--total .dash__pct { margin-bottom: 0; }
+
+/* Paneles inferiores */
+.dash__fila { display: grid; grid-template-columns: 3fr 2fr; gap: 14px; }
+.dash__panel { background: #fff; border: 1px solid var(--borde); border-radius: 12px; padding: 18px; min-width: 0; }
+.dash__titulo { margin: 0 0 16px; font-size: 1rem; display: flex; align-items: center; gap: 8px; color: var(--verde); }
+
+.dash__grafico { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.dash__torta { width: 180px; height: 180px; border-radius: 50%; flex-shrink: 0; }
+.dash__leyenda { border-collapse: collapse; font-size: 0.85rem; flex: 1; min-width: 220px; }
+.dash__leyenda td { padding: 5px 8px; border-bottom: 1px solid #eef1ee; }
+.dash__leyenda td:nth-child(n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+.dash__cuadro { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+
+.dash__accesos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dash__acceso {
+  display: flex; align-items: center; gap: 10px; padding: 14px;
+  background: #eef5f0; border: 1px solid #d3e3d9; border-radius: 10px;
+  color: var(--verde); text-decoration: none; font-size: 0.85rem; font-weight: 600;
+}
+.dash__acceso span { flex: 1; }
+.dash__acceso:hover { background: #dcebe1; }
+.dash__acceso:focus-visible { outline: 3px solid #009414; outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  .dash__fila { grid-template-columns: 1fr; }
+}
+@media (max-width: 500px) {
+  .dash__banner { flex-direction: column; text-align: center; padding: 18px; }
+  .dash__accesos { grid-template-columns: 1fr; }
+  .dash__torta { margin: 0 auto; }
+}
