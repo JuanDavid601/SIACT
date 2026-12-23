@@ -26,6 +26,7 @@ export default function Login() {
     } catch (e) {
       if (e.status === 401) setError("Correo o contraseña incorrectos.");
       else if (e.status === 400) setError("Revisa que los datos estén completos.");
+      else if (e.status ===429) setError ("Demasiados Intentos. Espera un minuto e intenta de nuevo")
       else setError("No se pudo conectar con el servidor. Intenta de nuevo.");
     } finally {
       setEnviando(false);

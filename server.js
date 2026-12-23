@@ -7,6 +7,9 @@ const authRoutes = require("./backend/src/routes/auth.routes");
 const prismaPlugin = require("./backend/src/plugins/prisma");
 const activosRoutes = require("./backend/src/routes/activos.routes");
 const usuariosRoutes = require("./backend/src/routes/usuarios.routes");
+const dependenciasRoutes = require("./backend/src/routes/dependencias.routes");
+const reportesRoutes = require("./backend/src/routes/reportes.routes");
+const rateLimit = require("@fastify/rate-limit");
 
 // Crear la carpeta logs si no existe
 const logsDir = path.join(__dirname, "logs");
@@ -46,9 +49,12 @@ const server = fastify({
 });
 
 // Registrar los plugins y rutas
+server.register(rateLimit, { global: false });
 server.register(prismaPlugin);
 server.register(authplugin);
 server.register(activosRoutes);
+server.register(dependenciasRoutes);
+server.register(reportesRoutes);
 server.register(authRoutes, { prefix: "api/auth" });
 server.register(usuariosRoutes, { prefix: "api/usuarios" });
 

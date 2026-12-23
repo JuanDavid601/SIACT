@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import {
   ArrowLeft,
   Barcode,
@@ -15,17 +15,32 @@ import {
   Wrench,
   History,
   ArchiveX,
+  Pencil,
+  Ban,
+  X,
+  Save,
 } from "lucide-react";
 import { api } from "../api/client";
+import { useAuth } from "../context/auth.context";
 import "./activos.css";
 import "./detalle_Activos.css";
+
+function obtenerFechaLocal() {
+  const ahora = new Date();
+  const anio = ahora.getFullYear();
+  const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+  const dia = String(ahora.getDate()).padStart(2, "0");
+  return `${anio}-${mes}-${dia}`;
+}
 
 function formatearFecha(valor) {
   if (!valor) return "No registrada";
   const fecha = new Date(valor);
   if (Number.isNaN(fecha.getTime())) return String(valor);
+
   return fecha.toLocaleString("es-CO", {
     dateStyle: "medium",
+    timeZone: "UTC",
     timeStyle: "short",
   });
 }
@@ -34,6 +49,7 @@ function formatearSoloFecha(valor) {
   if (!valor) return "No registrada";
   const fecha = new Date(valor);
   if (Number.isNaN(fecha.getTime())) return String(valor);
+
   return fecha.toLocaleDateString("es-CO", {
     dateStyle: "medium",
   });
@@ -58,11 +74,33 @@ function CampoDetalle({ icono: Icono, etiqueta, valor }) {
 
 export default function DetalleActivo() {
   const { id } = useParams();
+  const location = useLocation();
+  const { usuario } = useAuth();
+
+  const rolNormalizado = String(usuario?.rol ?? "")
+    .trim()
+    .toUpperCase();
+
+  const esAdministrador = [
+    "ADMINISTRADOR",
+    "SUPER_ADMINISTRADOR",
+  ].includes(rolNormalizado);
 
   const [activo, setActivo] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
+
+  const [mostrarFormularioBaja, setMostrarFormularioBaja] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [fechaBaja, setFechaBaja] = useState(obtenerFechaLocal);
+  const [numeroResolucion, setNumeroResolucion] = useState("");
+  const [enviandoBaja, setEnviandoBaja] = useState(false);
+  const [errorBaja, setErrorBaja] = useState("");
+  const [mensajeExito, setMensajeExito] = useState("");
+
+  const activoEstaDeBaja =
+    String(activo?.estado ?? "").trim().toUpperCase() === "BAJA";
 
   useEffect(() => {
     let vigente = true;
@@ -70,20 +108,28 @@ export default function DetalleActivo() {
     async function cargarDetalle() {
       setCargando(true);
       setError("");
+      setActivo(null);
+      setMostrarFormularioBaja(false);
 
       try {
         const respuesta = await api(`/api/activos/${id}`);
+
         if (!vigente) return;
+
         setActivo(respuesta.datos ?? respuesta);
       } catch (err) {
         if (!vigente) return;
-        setError(err?.message || "No se pudo cargar la información del activo.");
+
+        setError(
+          err?.message || "No se pudo cargar la información del activo."
+        );
       } finally {
         if (vigente) setCargando(false);
       }
     }
 
     cargarDetalle();
+
     return () => {
       vigente = false;
     };
@@ -93,10 +139,61 @@ export default function DetalleActivo() {
     ? `${activo.usuario.nombre ?? ""} ${activo.usuario.apellido ?? ""}`.trim()
     : null;
 
+  async function registrarBaja(evento) {
+    evento.preventDefault();
+    setErrorBaja("");
+    setMensajeExito("");
+
+    if (!motivo.trim()) {
+      setErrorBaja("Debes indicar el motivo de la baja.");
+      return;
+    }
+
+    if (!fechaBaja) {
+      setErrorBaja("Debes seleccionar la fecha de baja.");
+      return;
+    }
+
+    setEnviandoBaja(true);
+
+    try {
+      await api(`/api/activos/${id}/retiro`, {
+        method: "POST",
+        body: {
+          motivo: motivo.trim(),
+          fechaBaja,
+          numeroResolucion: numeroResolucion.trim() || null,
+        },
+      });
+
+      setMostrarFormularioBaja(false);
+      setMotivo("");
+      setFechaBaja(obtenerFechaLocal());
+      setNumeroResolucion("");
+      setMensajeExito("La baja del activo se registró correctamente.");
+
+      setIntento((actual) => actual + 1);
+    } catch (err) {
+      setErrorBaja(
+        err?.message || "No fue posible registrar la baja del activo."
+      );
+    } finally {
+      setEnviandoBaja(false);
+    }
+  }
+
+  function cancelarBaja() {
+    setMostrarFormularioBaja(false);
+    setErrorBaja("");
+    setMotivo("");
+    setFechaBaja(obtenerFechaLocal());
+    setNumeroResolucion("");
+  }
+
   return (
     <section className="detalle-activo" aria-label="Detalle del activo">
       <div className="detalle-activo__barra">
-        <Link to="/activos" className="detalle-activo__volver">
+        <Link to={location.state?.volver ?? "/activos"} className="detalle-activo__volver">
           <ArrowLeft size={18} aria-hidden="true" />
           <span>Volver a activos</span>
         </Link>
@@ -112,21 +209,149 @@ export default function DetalleActivo() {
         <div className="detalle-activo__error" role="alert">
           <p>{error}</p>
           <button type="button" onClick={() => setIntento((i) => i + 1)}>
-            <RefreshCw size={15} aria-hidden="true" /> Reintentar
+            <RefreshCw size={15} aria-hidden="true" />
+            Reintentar
           </button>
         </div>
       )}
 
       {!cargando && !error && activo && (
         <div className="detalle-activo__contenido">
+          {esAdministrador && (
+            <div className="detalle-activo__acciones">
+              <Link
+                to={`/activos/${activo.id}/editar`}
+                className="detalle-activo__boton-editar"
+              >
+                <Pencil size={16} aria-hidden="true" />
+                Editar activo
+              </Link>
+
+              {!activoEstaDeBaja && (
+                <button
+                  type="button"
+                  className="detalle-activo__boton-baja"
+                  onClick={() => {
+                    setMostrarFormularioBaja(true);
+                    setErrorBaja("");
+                    setMensajeExito("");
+                  }}
+                  disabled={mostrarFormularioBaja}
+                >
+                  <Ban size={16} aria-hidden="true" />
+                  Dar de baja
+                </button>
+              )}
+            </div>
+          )}
+
+          {mensajeExito && (
+            <div className="detalle-activo__exito" role="status">
+              {mensajeExito}
+            </div>
+          )}
+
+          {esAdministrador &&
+            mostrarFormularioBaja &&
+            !activoEstaDeBaja && (
+              <form
+                className="detalle-activo__formulario-baja"
+                onSubmit={registrarBaja}
+              >
+                <div className="detalle-activo__formulario-cabecera">
+                  <div>
+                    <h2>Registrar baja del activo</h2>
+                    <p>
+                      Esta acción cambiará el estado del activo a BAJA y
+                      registrará el retiro en su historial.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="detalle-activo__cerrar-formulario"
+                    onClick={cancelarBaja}
+                    aria-label="Cerrar formulario"
+                    disabled={enviandoBaja}
+                  >
+                    <X size={19} />
+                  </button>
+                </div>
+
+                <div className="detalle-activo__formulario-grid">
+                  <label className="detalle-activo__campo-formulario">
+                    <span>Motivo de la baja *</span>
+                    <textarea
+                      value={motivo}
+                      onChange={(e) => setMotivo(e.target.value)}
+                      placeholder="Describe el motivo del retiro del activo"
+                      rows={3}
+                      required
+                      disabled={enviandoBaja}
+                    />
+                  </label>
+
+                  <label className="detalle-activo__campo-formulario">
+                    <span>Fecha de baja *</span>
+                    <input
+                      type="date"
+                      value={fechaBaja}
+                      onChange={(e) => setFechaBaja(e.target.value)}
+                      required
+                      disabled={enviandoBaja}
+                    />
+                  </label>
+
+                  <label className="detalle-activo__campo-formulario">
+                    <span>Número de resolución</span>
+                    <input
+                      type="text"
+                      value={numeroResolucion}
+                      onChange={(e) => setNumeroResolucion(e.target.value)}
+                      placeholder="Opcional"
+                      disabled={enviandoBaja}
+                    />
+                  </label>
+                </div>
+
+                {errorBaja && (
+                  <p className="detalle-activo__error-formulario" role="alert">
+                    {errorBaja}
+                  </p>
+                )}
+
+                <div className="detalle-activo__formulario-acciones">
+                  <button
+                    type="button"
+                    className="detalle-activo__boton-cancelar"
+                    onClick={cancelarBaja}
+                    disabled={enviandoBaja}
+                  >
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="submit"
+                    className="detalle-activo__boton-confirmar"
+                    disabled={enviandoBaja}
+                  >
+                    <Save size={16} aria-hidden="true" />
+                    {enviandoBaja ? "Registrando..." : "Confirmar baja"}
+                  </button>
+                </div>
+              </form>
+            )}
+
           <article className="detalle-activo__ficha">
             <header className="detalle-activo__cabecera">
               <div>
                 <p className="detalle-activo__subtitulo">
-                  Placa: {activo.placa ?? "-"} · Código de barras: {activo.codBarras ?? "-"}
+                  Placa: {activo.placa ?? "-"} · Código de barras:{" "}
+                  {activo.codBarras ?? "-"}
                 </p>
                 <h1>{activo.nombreInventario ?? "Activo sin nombre"}</h1>
               </div>
+
               <div className="detalle-activo__estados">
                 <span className="estado">
                   Uso: {activo.estadoUso ?? "No especificado"}
@@ -141,12 +366,28 @@ export default function DetalleActivo() {
             <div className="detalle-activo__grid">
               <CampoDetalle icono={Hash} etiqueta="ID" valor={activo.id} />
               <CampoDetalle icono={Layers} etiqueta="Placa" valor={activo.placa} />
-              <CampoDetalle icono={Barcode} etiqueta="Código de barras" valor={activo.codBarras} />
+              <CampoDetalle
+                icono={Barcode}
+                etiqueta="Código de barras"
+                valor={activo.codBarras}
+              />
               <CampoDetalle icono={Hash} etiqueta="Serial" valor={activo.serial} />
               <CampoDetalle icono={Tag} etiqueta="Marca" valor={activo.marca} />
-              <CampoDetalle icono={ShieldCheck} etiqueta="Estado de uso" valor={activo.estadoUso} />
-              <CampoDetalle icono={ShieldCheck} etiqueta="Estado" valor={activo.estado} />
-              <CampoDetalle icono={FileText} etiqueta="Descripción" valor={activo.descripcion} />
+              <CampoDetalle
+                icono={ShieldCheck}
+                etiqueta="Estado de uso"
+                valor={activo.estadoUso}
+              />
+              <CampoDetalle
+                icono={ShieldCheck}
+                etiqueta="Estado"
+                valor={activo.estado}
+              />
+              <CampoDetalle
+                icono={FileText}
+                etiqueta="Descripción"
+                valor={activo.descripcion}
+              />
             </div>
 
             <h2>Fechas del activo</h2>
@@ -238,18 +479,23 @@ export default function DetalleActivo() {
               <History size={18} aria-hidden="true" /> Historial del activo (
               {activo.historialActivos?.length ?? 0})
             </h2>
-            {!activo.historialActivos || activo.historialActivos.length === 0 ? (
-              <p className="detalle-activo__vacio">No hay eventos registrados en el historial.</p>
+
+            {!activo.historialActivos ||
+            activo.historialActivos.length === 0 ? (
+              <p className="detalle-activo__vacio">
+                No hay eventos registrados en el historial.
+              </p>
             ) : (
               <ul>
                 {activo.historialActivos.map((item) => (
                   <li key={item.id}>
-                    <strong>{item.tipoEvento}</strong> — {formatearFecha(item.createdAt)}
+                    <strong>{item.tipoEvento}</strong> —{" "}
+                    {formatearFecha(item.createdAt)}
                     {item.detalles && <p>{item.detalles}</p>}
                     {item.usuario && (
                       <small>
-                        Registrado por: {item.usuario.nombre} {item.usuario.apellido} (ID:{" "}
-                        {item.usuariosId})
+                        Registrado por: {item.usuario.nombre}{" "}
+                        {item.usuario.apellido} (ID: {item.usuariosId})
                       </small>
                     )}
                   </li>
@@ -263,13 +509,18 @@ export default function DetalleActivo() {
               <Wrench size={18} aria-hidden="true" /> Mantenimientos (
               {activo.mantenimientos?.length ?? 0})
             </h2>
-            {!activo.mantenimientos || activo.mantenimientos.length === 0 ? (
-              <p className="detalle-activo__vacio">No hay mantenimientos registrados.</p>
+
+            {!activo.mantenimientos ||
+            activo.mantenimientos.length === 0 ? (
+              <p className="detalle-activo__vacio">
+                No hay mantenimientos registrados.
+              </p>
             ) : (
               <ul>
                 {activo.mantenimientos.map((mant) => (
                   <li key={mant.id}>
-                    <strong>{mant.tipoMantenimiento}</strong> — {formatearFecha(mant.createdAt)}
+                    <strong>{mant.tipoMantenimiento}</strong> —{" "}
+                    {formatearFecha(mant.createdAt)}
                     {mant.descripcion && <p>Descripción: {mant.descripcion}</p>}
                     {mant.diagnostico && <p>Diagnóstico: {mant.diagnostico}</p>}
                     {mant.repuestosUtilizados && (
@@ -277,8 +528,8 @@ export default function DetalleActivo() {
                     )}
                     {mant.tecnico && (
                       <small>
-                        Técnico: {mant.tecnico.nombre} {mant.tecnico.apellido} (ID:{" "}
-                        {mant.tecnicoId})
+                        Técnico: {mant.tecnico.nombre} {mant.tecnico.apellido}{" "}
+                        (ID: {mant.tecnicoId})
                       </small>
                     )}
                   </li>
@@ -292,8 +543,11 @@ export default function DetalleActivo() {
               <ArchiveX size={18} aria-hidden="true" /> Retiros (
               {activo.retiros?.length ?? 0})
             </h2>
+
             {!activo.retiros || activo.retiros.length === 0 ? (
-              <p className="detalle-activo__vacio">No hay retiros registrados.</p>
+              <p className="detalle-activo__vacio">
+                No hay retiros registrados.
+              </p>
             ) : (
               <ul>
                 {activo.retiros.map((ret) => (
@@ -305,8 +559,8 @@ export default function DetalleActivo() {
                     )}
                     {ret.usuario && (
                       <small>
-                        Registrado por: {ret.usuario.nombre} {ret.usuario.apellido} (ID:{" "}
-                        {ret.usuariosId})
+                        Registrado por: {ret.usuario.nombre}{" "}
+                        {ret.usuario.apellido} (ID: {ret.usuariosId})
                       </small>
                     )}
                   </li>

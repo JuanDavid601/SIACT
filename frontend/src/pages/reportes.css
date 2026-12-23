@@ -1,0 +1,212 @@
+
+.rep-pagina {
+  min-height: 100%;
+  padding: 28px;
+  background: #f1f4f1;
+}
+
+/* ENCABEZADO */
+
+.rep-encabezado {
+  margin-bottom: 24px;
+}
+
+.rep-encabezado h1 {
+  margin: 0;
+  color: #00532b;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.rep-encabezado p {
+  margin: 6px 0 0;
+  color: #687468;
+  font-size: 0.94rem;
+}
+
+/* TARJETA PRINCIPAL */
+
+.rep-tarjeta {
+  width: 100%;
+  max-width: 760px;
+  padding: 26px;
+  background: #ffffff;
+  border: 1px solid #dde3dd;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(24, 48, 30, 0.04);
+}
+
+/* TÍTULO DE LA TARJETA */
+
+.rep-titulo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.rep-titulo h2 {
+  margin: 0;
+  color: #1f2a1f;
+  font-size: 1.12rem;
+  font-weight: 650;
+}
+
+.rep-titulo p {
+  margin: 4px 0 0;
+  color: #687468;
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.rep-icono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #e6f0ea;
+  color: #00532b;
+  border-radius: 12px;
+}
+
+/* FILTROS */
+
+.rep-filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.rep-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #354335;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rep-filtros input,
+.rep-filtros select {
+  width: 100%;
+  min-width: 0;
+  height: 43px;
+  padding: 0 12px;
+  background: #ffffff;
+  color: #253225;
+  border: 1px solid #d8e0d8;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.rep-filtros input::placeholder {
+  color: #9aa49a;
+}
+
+.rep-filtros input:hover,
+.rep-filtros select:hover {
+  border-color: #aab9ab;
+}
+
+.rep-filtros input:focus,
+.rep-filtros select:focus {
+  border-color: #009414;
+  box-shadow: 0 0 0 3px rgba(0, 148, 20, 0.1);
+}
+
+/* MENSAJE DE ERROR */
+
+.rep-error {
+  margin: 0 0 16px;
+  padding: 11px 13px;
+  color: #a52620;
+  background: #fff1f0;
+  border: 1px solid #f2d0cd;
+  border-radius: 8px;
+  font-size: 0.88rem;
+}
+
+/* BOTÓN DE EXPORTACIÓN */
+
+.rep-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 0 20px;
+  color: #ffffff;
+  background: #00532b;
+  border: 1px solid #00532b;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease,
+    box-shadow 0.2s ease;
+}
+
+.rep-boton:hover:not(:disabled) {
+  background: #006b35;
+  box-shadow: 0 3px 8px rgba(0, 83, 43, 0.16);
+}
+
+.rep-boton:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.rep-boton:focus-visible {
+  outline: 3px solid rgba(0, 148, 20, 0.25);
+  outline-offset: 3px;
+}
+
+.rep-boton:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 650px) {
+  .rep-pagina {
+    padding: 18px;
+  }
+
+  .rep-tarjeta {
+    padding: 20px;
+  }
+
+  .rep-filtros {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .rep-boton {
+    width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .rep-pagina {
+    padding: 14px;
+  }
+
+  .rep-tarjeta {
+    padding: 16px;
+  }
+
+  .rep-encabezado h1 {
+    font-size: 1.45rem;
+  }
+}

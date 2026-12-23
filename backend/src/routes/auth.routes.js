@@ -18,36 +18,40 @@ const COOKIE_OPCIONES = {
 
 async function authRoutes(fastify) {
   // LOGIN
-  fastify.post("/login", async (request, reply) => {
-    const datos = loginSchema.safeParse(request.body);
-    if (!datos.success) {
-      return reply
-        .code(400)
-        .send({ error: "Datos de inicio de sesión inválidos" });
-    }
-
-    try {
-      const usuario = await validarCredenciales(
-        fastify.prisma,
-        datos.data.correo,
-        datos.data.contrasena,
-      );
-
-      const token = await reply.jwtSign({ id: usuario.id, rol: usuario.rol });
-
-      reply.setCookie("token", token, {
-        ...COOKIE_OPCIONES,
-        maxAge: 8 * 60 * 60,
-      });
-
-      return { usuario };
-    } catch (error) {
-      if (error instanceof CredencialesInvalidas) {
-        return reply.code(401).send({ error: error.message });
+  fastify.post(
+    "/login",
+    { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const datos = loginSchema.safeParse(request.body);
+      if (!datos.success) {
+        return reply
+          .code(400)
+          .send({ error: "Datos de inicio de sesión inválidos" });
       }
-      throw error;
-    }
-  });
+
+      try {
+        const usuario = await validarCredenciales(
+          fastify.prisma,
+          datos.data.correo,
+          datos.data.contrasena,
+        );
+
+        const token = await reply.jwtSign({ id: usuario.id, rol: usuario.rol });
+
+        reply.setCookie("token", token, {
+          ...COOKIE_OPCIONES,
+          maxAge: 8 * 60 * 60,
+        });
+
+        return { usuario };
+      } catch (error) {
+        if (error instanceof CredencialesInvalidas) {
+          return reply.code(401).send({ error: error.message });
+        }
+        throw error;
+      }
+    },
+  );
 
   // ¿QUIÉN SOY?
   fastify.get(

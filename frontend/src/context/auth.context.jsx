@@ -1,11 +1,17 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import { api } from "../api/client";
+import { api, registrarAlExpirarSesion } from "../api/client";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [usuario, setUsuario] = useState(null);
   const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    registrarAlExpirarSesion(() => setUsuario(null));
+    return () => registrarAlExpirarSesion(null);
+  }
+)
 
   useEffect(() => {
     async function verificarSesion() {

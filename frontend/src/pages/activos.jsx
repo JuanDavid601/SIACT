@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams, useLocation } from "react-router-dom"; // NUEVO: useSearchParams
 import {
   Search, X, ChevronLeft, ChevronRight, RefreshCw,
   Barcode, Tag, Hash, Building2, Clock, User, LayoutGrid,
   Laptop, Monitor, Printer, Phone, Wifi,
   Server, Cpu, Tablet, Camera, Projector, Keyboard,
-  HardDrive, Package,
+  HardDrive, Package, Plus
 } from "lucide-react";
 import { api } from "../api/client";
 import "./activos.css";
@@ -41,7 +41,7 @@ const CATEGORIAS = [
   { id: "camaras", nombre: "Cámaras", icono: Camera,
     palabras: ["CAMARA"] },
   { id: "proyectores", nombre: "Proyectores", icono: Projector,
-    palabras: ["PROYECTOR", "VIDEOBEAM"] },
+    palabras: ["PROYECTOR", "VIDEOBEAM", "PANTALLA DE PROYECCION"] },
   { id: "perifericos", nombre: "Periféricos", icono: Keyboard,
     palabras: ["TECLADO", "MOUSE"] },
   { id: "almacenamiento", nombre: "Almacenamiento", icono: HardDrive,
@@ -117,13 +117,15 @@ function TarjetaActivo({ activo, onConsultar }) {
   const estado = activo.estadoUso ?? "Desconocido";
   const claseEstado = normalizar(estado).toLowerCase().replace(/\s+/g, "-");
   const dependencia = activo.dependencia?.nombreDependencia;
+  const {search} = useLocation();
 
   return (
     <li>
       <Link
         to={`/activos/${activo.id}`}
+        state= {{ volver: `/activos${search}`}}
         className="activos__tarjeta"
-        onClick={() => onConsultar(activo)}
+        onClick={() => onConsultar(activo)}      
       >
         <div className="activos__tarjeta-cabecera">
           <span className="activos__icono">
@@ -239,10 +241,22 @@ export default function Activos() {
   const {usuario} = useAuth();
   const claveHistorial = `siact-historial-${usuario?.id}`;
 
-  const [busqueda, setBusqueda] = useState("");   // lo que se escribe
-  const [termino, setTermino] = useState("");     // lo que se envía (con debounce)
-  const [categoriaId, setCategoriaId] = useState(TODAS);
-  const [pagina, setPagina] = useState(1);
+  // NUEVO: la dependencia viene en la URL (?dependencia=ID) desde la pantalla Dependencias
+  const [searchParams, setSearchParams] = useSearchParams();
+  const dependenciaId = searchParams.get("dependencia") ?? "";
+
+     // lo que se escribe
+  const termino = searchParams.get("q") ?? "";     
+  const categoriaId = searchParams.get("categoria") ?? TODAS;
+  const pagina = Number(searchParams.get("pagina") || 1); 
+  const [busqueda, setBusqueda] = useState(termino);
+
+  function actualizarURL(cambios) {
+    const p = new URLSearchParams(searchParams);
+    Object.entries(cambios).forEach(([key, value]) => value ? p.set(key, value) : p.delete(key));
+    setSearchParams(p, {replace: true});
+  }
+
   const [intento, setIntento] = useState(0);
 
   const [activos, setActivos] = useState([]);
@@ -252,7 +266,6 @@ export default function Activos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
-  const terminoActual = useRef("");
   const seccionRef = useRef(null);
 
 
@@ -260,15 +273,23 @@ export default function Activos() {
   useEffect(() => {
     const temporizador = setTimeout(() => {
       const nuevo = busqueda.trim();
-      if (nuevo === terminoActual.current) return;
-
-      terminoActual.current = nuevo;
-      setTermino(nuevo);
-      setPagina(1);
+      if (nuevo !== termino) actualizarURL({ q: nuevo, pagina: null });    
     }, 400);
+    return () => clearTimeout(temporizador); 
+    },  [busqueda, searchParams]);
 
-    return () => clearTimeout(temporizador);
-  }, [busqueda]);
+    function seleccionarCategoria(id) {
+      actualizarURL({ categoria: id === TODAS ? null : id, pagina: null });
+    }
+
+    function quitarDependencia() {
+      actualizarURL({ dependencia: null, pagina: null });
+    }
+
+    function cambiarPagina(nueva) {
+      actualizarURL({ pagina: nueva });
+      seccionRef.current.scrollIntoView({ block: "start" });
+    }
 
 useEffect(() => {
   let vigente = true;
@@ -281,6 +302,7 @@ useEffect(() => {
       const params = new URLSearchParams({ page: pagina, limit: LIMITE });
       if (termino) params.set("q", termino);
       if (categoriaId !== TODAS) params.set("categoria", categoriaId);
+      if (dependenciaId) params.set("dependencia", dependenciaId); // NUEVO
 
       const respuesta = await api(`/api/activos?${params}`);
       if (!vigente) return;
@@ -296,7 +318,7 @@ useEffect(() => {
 
   cargarActivos();
   return () => { vigente = false; };
-}, [pagina, termino, categoriaId, intento]);
+}, [pagina, termino, categoriaId, dependenciaId, intento]); // NUEVO: dependenciaId
 
   // Persistir el historial (fuera del updater de estado, que debe ser puro).
   useEffect(() => {
@@ -309,6 +331,12 @@ useEffect(() => {
 
   function seleccionarCategoria(id) {
     setCategoriaId(id);
+    setPagina(1);
+  }
+
+  // NUEVO: quita el filtro de dependencia y vuelve a la primera página
+  function quitarDependencia() {
+    setSearchParams({});
     setPagina(1);
   }
 
@@ -337,6 +365,8 @@ useEffect(() => {
   const totalMostrado = paginacion?.total ?? 0;
   const totalPaginas = paginacion?.totalPaginas ?? 0;
   const sinResultados = !error && !cargando && activos.length === 0;
+  // NUEVO: el nombre sale de los propios activos que devolvió el backend
+  const nombreDependencia = searchParams.get("nombre");
 
   return (
     <div className="activos">
@@ -345,6 +375,11 @@ useEffect(() => {
         <section className="activos__principal" ref={seccionRef}>
 
           <header className="activos__encabezado">
+            {["ADMINISTRADOR", "SUPER_ADMINISTRADOR"].includes(usuario.rol) && (
+              <Link to = "/activos/nuevo" className="activos__nuevo">
+                <Plus size={18} aria-hidden="true" /> Registrar activo
+              </Link>
+            )}
             <h1>Gestión de activos</h1>
             <p>Consulta y administra los activos tecnológicos de la Gobernación</p>
           </header>
@@ -364,6 +399,17 @@ useEffect(() => {
               </button>
             )}
           </div>
+
+          {/* NUEVO: etiqueta del filtro de dependencia activo */}
+          {dependenciaId && (
+            <div className="activos__filtro">
+              <Building2 size={16} aria-hidden="true" />
+              <span>Dependencia: {nombreDependencia ?? "seleccionada"}</span>
+              <button type="button" onClick={quitarDependencia} aria-label="Quitar filtro de dependencia">
+                <X size={15} />
+              </button>
+            </div>
+          )}
 
           <Categorias seleccionada={categoriaId} onSeleccionar={seleccionarCategoria} />
 

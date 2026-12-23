@@ -564,3 +564,21 @@
     transform: none;
   }
 }
+.activos__nuevo {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 8px;
+  padding: 9px 16px; background: #00532b; color: #fff; text-decoration: none;
+  border-radius: 8px; font-weight: 600; font-size: 0.9rem;
+}
+.activos__nuevo:hover { background: #003d20; }
+.activos__nuevo:focus-visible { outline: 3px solid #009414; outline-offset: 2px; }
+
+.activos__filtro {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+  background: #e6f0ea; color: #00532b; border-radius: 999px;
+  padding: 6px 8px 6px 12px; font-size: 0.9rem;
+}
+.activos__filtro button {
+  display: grid; place-items: center; cursor: pointer;
+  background: transparent; border: none; color: inherit; border-radius: 50%;
+}
+.activos__filtro button:hover { background: rgba(0, 83, 43, 0.12); }

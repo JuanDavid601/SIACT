@@ -183,3 +183,78 @@
   margin-top: 0.4rem;
   color: var(--color-texto-secundario, #64748b);
 }
+/* Botón de editar activo */
+.detalle-activo__acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.5rem;
+}
+
+.detalle-activo__boton-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid #00532b;
+  border-radius: 9px;
+  background: #00532b;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 5px rgba(0, 83, 43, 0.15);
+}
+
+.detalle-activo__boton-editar:hover {
+  background: #006b38;
+  border-color: #006b38;
+  box-shadow: 0 4px 10px rgba(0, 83, 43, 0.2);
+  transform: translateY(-1px);
+}
+
+.detalle-activo__boton-editar:active {
+  transform: translateY(0);
+}
+
+/* Botón de dar de baja */
+.detalle-activo__boton-baja {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.65rem 1.1rem;
+  border: 1px solid #dc2626;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #b91c1c;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 5px rgba(220, 38, 38, 0.08);
+}
+
+.detalle-activo__boton-baja:hover {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.18);
+  transform: translateY(-1px);
+}
+
+.detalle-activo__boton-baja:active {
+  transform: translateY(0);
+}
+
+.detalle-activo__boton-baja:focus-visible {
+  outline: 3px solid rgba(220, 38, 38, 0.25);
+  outline-offset: 3px;
+}
+
+.detalle-activo__boton-baja:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
